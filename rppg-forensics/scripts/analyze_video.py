@@ -35,7 +35,7 @@ def main():
     print(f"[1/4] Extracting face ROIs from {args.video} ...")
     d = extract_traces(args.video, max_seconds=args.seconds)
     fps, traces = d["fps"], d["traces"]
-    t = np.arange(len(traces["forehead"])) / fps
+    t = np.arange(len(traces["face_skin"])) / fps
     print(f"      {d['n_frames']} frames @ {fps:.2f} fps, face found in {100*d['face_rate']:.1f}% of frames")
     dur = d["n_frames"] / fps
     if dur < 15 or fps < 20:
@@ -45,7 +45,7 @@ def main():
         cv2.imwrite(str(out / "roi_overlay.png"), d["overlay"])
 
     print("[2/4] Plotting raw RGB traces ...")
-    fig, axes = plt.subplots(3, 1, figsize=(10, 6), sharex=True)
+    fig, axes = plt.subplots(len(traces), 1, figsize=(10, 7.5), sharex=True)
     for ax, (name, rgb) in zip(axes, traces.items()):
         for c, col in enumerate("rgb"):
             ax.plot(t, rgb[:, c] - rgb[:, c].mean(), color=col, lw=0.8, label=col.upper())
@@ -55,7 +55,7 @@ def main():
     fig.savefig(out / "raw_traces.png", dpi=130); plt.close(fig)
 
     print("[3/4] Running GREEN / CHROM / POS + bandpass + FFT ...")
-    fh = traces["forehead"]
+    fh = traces["face_skin"]
     rows = []
     fig, axes = plt.subplots(len(METHODS), 2, figsize=(12, 7))
     for i, (mname, m) in enumerate(METHODS.items()):
@@ -70,7 +70,7 @@ def main():
         axes[i, 1].set_title(f"{mname}: HR = {hr:.1f} bpm, SNR = {snr:.2f} dB", fontsize=9)
         axes[i, 1].axvspan(45, 180, color="g", alpha=.06); axes[i, 1].grid(alpha=.3)
     axes[-1, 0].set_xlabel("time (s)"); axes[-1, 1].set_xlabel("frequency (bpm)")
-    fig.suptitle("Forehead rPPG signal (left) and FFT power spectrum (right)"); fig.tight_layout()
+    fig.suptitle("Face-skin rPPG signal (left) and FFT power spectrum (right)"); fig.tight_layout()
     fig.savefig(out / "rppg_methods.png", dpi=130); plt.close(fig)
 
     # filter comparison (RQ3) for POS
@@ -82,7 +82,7 @@ def main():
         snr = pulse_snr_db(s, fps); frows.append((fname, heart_rate_bpm(s, fps), snr))
         ax.plot(f[sel] * 60, p[sel] / p[sel].max(), lw=1, label=f"{fname} (SNR {snr:.2f} dB)")
     ax.set_xlabel("frequency (bpm)"); ax.set_ylabel("normalised power"); ax.legend(fontsize=8); ax.grid(alpha=.3)
-    ax.set_title("Effect of filtering strategy on POS spectrum (forehead)"); fig.tight_layout()
+    ax.set_title("Effect of filtering strategy on POS spectrum (face skin)"); fig.tight_layout()
     fig.savefig(out / "filters.png", dpi=130); plt.close(fig)
 
     print("[4/4] Liveness features ...")

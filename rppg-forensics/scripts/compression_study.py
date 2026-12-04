@@ -48,7 +48,7 @@ def main():
     for level in order:
         print(f"analysing {level} ...")
         d = extract_traces(files[level], max_seconds=args.seconds)
-        fps, fh = d["fps"], d["traces"]["forehead"]
+        fps, fh = d["fps"], d["traces"]["face_skin"]
         feat = liveness_features(d["traces"], fps)
         for m, mf in METHODS.items():
             for fn, ff in FILTERS.items():
@@ -74,7 +74,7 @@ def main():
     axes[0].set_ylabel("pulse SNR (dB)"); axes[1].set_ylabel(f"|HR - reference {ref:.1f}| (bpm)")
     for ax in axes:
         ax.tick_params(axis="x", rotation=40); ax.grid(alpha=.3); ax.legend(); ax.set_xlabel("compression level")
-    fig.suptitle("rPPG signal quality vs. compression (forehead ROI, detrend+bandpass)"); fig.tight_layout()
+    fig.suptitle("rPPG signal quality vs. compression (face-skin ROI, detrend+bandpass)"); fig.tight_layout()
     fig.savefig(out / "snr_vs_compression.png", dpi=130); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(8, 4.5))

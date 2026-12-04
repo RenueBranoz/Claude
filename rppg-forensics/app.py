@@ -79,8 +79,8 @@ ax[1].axvspan(45, 180, color="g", alpha=.06); ax[1].set_xlabel("frequency (bpm)"
 ax[1].set_title("Power spectrum per ROI"); ax[1].legend(fontsize=8)
 fig.tight_layout(); st.pyplot(fig)
 
-st.subheader("4 · Method comparison (forehead ROI)")
-fh = traces["forehead"]
+st.subheader("4 · Method comparison (face-skin ROI)")
+fh = traces["face_skin"]
 rows = []
 for m, mf in METHODS.items():
     s = FILTERS[filt](mf(fh, fps), fps)
@@ -92,8 +92,8 @@ st.subheader("5 · Liveness assessment")
 feat = liveness_features(traces, fps, method, filt)
 score = heuristic_score(feat)
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("Estimated HR", f"{feat['hr_forehead_bpm']:.1f} bpm")
-m2.metric("Mean pulse SNR", f"{feat['snr_mean_db']:.2f} dB")
+m1.metric("Estimated HR", f"{feat['hr_face_bpm']:.1f} bpm")
+m2.metric("Face pulse SNR", f"{feat['snr_face_db']:.2f} dB")
 m3.metric("Cross-ROI correlation", f"{feat['roi_corr_mean']:.2f}")
 m4.metric("Liveness score", f"{score:.2f}")
 verdict = "Consistent physiological pulse detected" if score >= 0.6 else \

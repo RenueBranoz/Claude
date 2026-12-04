@@ -58,8 +58,32 @@ def mean_rgb(frame_bgr, box):
     return np.array([r, g, b])
 
 
-def draw_overlay(frame_bgr, face_box, rois):
+def face_skin_rgb(frame_bgr, face_box):
+    """Mean RGB of *skin* pixels in the central face area (YCrCb skin segmentation).
+    Eyes, brows, lips, hair and background are rejected by the colour mask, so far more
+    useful pixels are averaged than in the small patches -> lower noise."""
+    x, y, w, h = face_box
+    x0, x1 = max(int(x + 0.12 * w), 0), int(x + 0.88 * w)
+    y0, y1 = max(int(y + 0.05 * h), 0), int(y + 0.95 * h)
+    patch = frame_bgr[y0:y1, x0:x1]
+    if patch.size == 0:
+        return np.array([np.nan] * 3), None
+    ycc = cv2.cvtColor(patch, cv2.COLOR_BGR2YCrCb)
+    mask = cv2.inRange(ycc, (40, 133, 77), (250, 173, 127))
+    mask = cv2.erode(mask, np.ones((3, 3), np.uint8))
+    if mask.sum() < 255 * 50:                       # too few skin pixels: fall back to whole patch
+        mask[:] = 255
+    b, g, r = cv2.mean(patch, mask=mask)[:3]
+    return np.array([r, g, b]), (x0, y0, x1, y1, mask)
+
+
+def draw_overlay(frame_bgr, face_box, rois, skin=None):
     out = frame_bgr.copy()
+    if skin is not None:                              # tint the skin pixels used by the face_skin ROI
+        x0, y0, x1, y1, mask = skin
+        region = out[y0:y1, x0:x1]
+        tint = region.copy(); tint[mask > 0] = (255, 0, 255)
+        out[y0:y1, x0:x1] = cv2.addWeighted(region, 0.75, tint, 0.25, 0)
     x, y, w, h = face_box
     cv2.rectangle(out, (x, y), (x + w, y + h), (255, 255, 255), 2)
     for name, (x0, y0, x1, y1) in rois.items():

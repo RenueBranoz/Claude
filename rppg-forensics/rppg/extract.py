@@ -2,7 +2,7 @@
 import cv2
 import numpy as np
 
-from .roi import FaceTracker, roi_boxes, mean_rgb, draw_overlay, ROI_LAYOUT
+from .roi import FaceTracker, roi_boxes, mean_rgb, face_skin_rgb, draw_overlay, ROI_LAYOUT
 
 
 def extract_traces(video_path, max_seconds=None, overlay_at=2.0, progress=None):
@@ -15,7 +15,7 @@ def extract_traces(video_path, max_seconds=None, overlay_at=2.0, progress=None):
     limit = int(max_seconds * fps) if max_seconds else None
 
     tracker = FaceTracker()
-    traces = {k: [] for k in ROI_LAYOUT}
+    traces = {"face_skin": [], **{k: [] for k in ROI_LAYOUT}}
     overlay, n, n_face = None, 0, 0
     while True:
         ok, frame = cap.read()
@@ -30,8 +30,10 @@ def extract_traces(video_path, max_seconds=None, overlay_at=2.0, progress=None):
             rois = roi_boxes(box)
             for k, b in rois.items():
                 traces[k].append(mean_rgb(frame, b))
+            rgb, skin = face_skin_rgb(frame, box)
+            traces["face_skin"].append(rgb)
             if overlay is None and n >= overlay_at * fps:
-                overlay = draw_overlay(frame, box, rois)
+                overlay = draw_overlay(frame, box, rois, skin)
         n += 1
         if progress and total and n % 30 == 0:
             progress(min(n / (limit or total), 1.0))
