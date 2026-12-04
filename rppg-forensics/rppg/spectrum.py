@@ -40,3 +40,23 @@ def windowed_hr(x, fps, win_sec=10, step_sec=2):
     if len(x) < w + s:          # too short for more than one window -> stability unknown
         return np.array([np.nan])
     return np.array([heart_rate_bpm(x[i:i + w], fps) for i in range(0, len(x) - w + 1, s)])
+
+
+def windows(n, fps, win_sec=10, step_sec=2):
+    """Start/stop indices of sliding windows (standard rPPG practice: HR is only
+    stationary over ~10 s, so long videos must not be analysed with a single FFT)."""
+    w, st = int(win_sec * fps), int(step_sec * fps)
+    if n < w:
+        return [(0, n)]
+    return [(i, i + w) for i in range(0, n - w + 1, st)]
+
+
+def windowed_stats(x, fps, win_sec=10, step_sec=2):
+    """Per-window HR and SNR -> dict with median HR, mean SNR, HR std and the series."""
+    idx = windows(len(x), fps, win_sec, step_sec)
+    hr = np.array([heart_rate_bpm(x[a:b], fps) for a, b in idx])
+    snr = np.array([pulse_snr_db(x[a:b], fps, h) for (a, b), h in zip(idx, hr)])
+    t = np.array([(a + b) / 2 / fps for a, b in idx])
+    return {"hr_median": float(np.median(hr)), "snr_mean": float(snr.mean()),
+            "hr_std": float(hr.std()) if len(hr) > 1 else float("nan"),
+            "t": t, "hr": hr, "snr": snr, "idx": idx}

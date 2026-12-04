@@ -14,7 +14,7 @@ import streamlit as st
 from rppg.extract import extract_traces
 from rppg.methods import METHODS
 from rppg.filters import FILTERS
-from rppg.spectrum import power_spectrum, heart_rate_bpm, pulse_snr_db
+from rppg.spectrum import power_spectrum, heart_rate_bpm, pulse_snr_db, windowed_stats
 from rppg.features import liveness_features, heuristic_score, roi_signals
 
 st.set_page_config(page_title="rPPG Forensic Console", layout="wide")
@@ -72,11 +72,12 @@ fig, ax = plt.subplots(1, 2, figsize=(13, 3.6))
 for k, s in sig.items():
     ax[0].plot(t, s, lw=0.8, label=k)
 ax[0].set_xlabel("time (s)"); ax[0].legend(fontsize=8); ax[0].grid(alpha=.3); ax[0].set_title(f"{method} + {filt}")
+mid = len(sig["face_skin"]) // 2; w10 = int(10 * fps)
 for k, s in sig.items():
-    f, p = power_spectrum(s, fps); sel = f <= 4
+    f, p = power_spectrum(s[max(mid - w10 // 2, 0):mid + w10 // 2], fps); sel = f <= 4
     ax[1].plot(f[sel] * 60, p[sel] / p[sel].max(), lw=1, label=k)
 ax[1].axvspan(45, 180, color="g", alpha=.06); ax[1].set_xlabel("frequency (bpm)"); ax[1].grid(alpha=.3)
-ax[1].set_title("Power spectrum per ROI"); ax[1].legend(fontsize=8)
+ax[1].set_title("Power spectrum per ROI (middle 10 s)"); ax[1].legend(fontsize=8)
 fig.tight_layout(); st.pyplot(fig)
 
 st.subheader("4 · Method comparison (face-skin ROI)")
@@ -84,8 +85,9 @@ fh = traces["face_skin"]
 rows = []
 for m, mf in METHODS.items():
     s = FILTERS[filt](mf(fh, fps), fps)
-    rows.append({"Method": m, "Heart rate (bpm)": round(heart_rate_bpm(s, fps), 1),
-                 "Pulse SNR (dB)": round(pulse_snr_db(s, fps), 2)})
+    ws = windowed_stats(s, fps)
+    rows.append({"Method": m, "Median HR (bpm)": round(ws["hr_median"], 1),
+                 "Mean pulse SNR (dB)": round(ws["snr_mean"], 2), "HR std over time": round(ws["hr_std"], 1)})
 st.dataframe(pd.DataFrame(rows), hide_index=True)
 
 st.subheader("5 · Liveness assessment")

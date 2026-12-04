@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rppg.extract import extract_traces
 from rppg.methods import METHODS
 from rppg.filters import FILTERS
-from rppg.spectrum import heart_rate_bpm, pulse_snr_db
+from rppg.spectrum import heart_rate_bpm, pulse_snr_db, windowed_stats
 from rppg.features import liveness_features
 
 ORDER = ["original", "crf18", "crf23", "crf28", "whatsapp_like", "crf33", "low_360p", "crf38", "crf43"]
@@ -53,11 +53,11 @@ def main():
         for m, mf in METHODS.items():
             for fn, ff in FILTERS.items():
                 s = ff(mf(fh, fps), fps)
-                hr = heart_rate_bpm(s, fps)
+                ws = windowed_stats(s, fps); hr = ws["hr_median"]
                 if ref is None and level == "original" and m == "POS" and fn == "detrend+bandpass":
                     ref = hr
                 rows.append({"level": level, "size_mb": files[level].stat().st_size / 1e6, "method": m,
-                             "filter": fn, "hr_bpm": hr, "snr_db": pulse_snr_db(s, fps),
+                             "filter": fn, "hr_bpm": hr, "snr_db": ws["snr_mean"],
                              "roi_corr_mean": feat["roi_corr_mean"]})
     for r in rows:
         r["hr_abs_err"] = abs(r["hr_bpm"] - ref)
