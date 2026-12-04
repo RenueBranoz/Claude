@@ -29,6 +29,7 @@ def collect(folder, label, seconds):
                 if d["face_rate"] < 0.5:
                     print(f"skip {p.name}: face in only {d['face_rate']:.0%} of frames"); continue
                 f = liveness_features(d["traces"], d["fps"])
+                f["hr_std_over_time"] = np.nan_to_num(f["hr_std_over_time"], nan=-1.0)
                 f.update(video=p.name, label=label); rows.append(f); print(f"ok   {p.name}")
             except Exception as e:  # noqa: BLE001
                 print(f"fail {p.name}: {e}")

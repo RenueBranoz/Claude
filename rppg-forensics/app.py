@@ -55,6 +55,9 @@ if d["face_rate"] < 0.3:
     st.error("No stable face found in this video.")
     st.stop()
 fps, traces = d["fps"], d["traces"]
+if d["n_frames"] / fps < 15 or fps < 20:
+    st.warning(f"Video is {d['n_frames']/fps:.1f} s at {fps:.1f} fps. A reliable pulse needs >= 20 s at >= 25 fps; "
+               "treat the result below as unreliable.")
 
 with c2:
     st.subheader("2 · Face tracking & skin ROIs")

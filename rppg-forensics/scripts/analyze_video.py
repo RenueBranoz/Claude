@@ -37,6 +37,10 @@ def main():
     fps, traces = d["fps"], d["traces"]
     t = np.arange(len(traces["forehead"])) / fps
     print(f"      {d['n_frames']} frames @ {fps:.2f} fps, face found in {100*d['face_rate']:.1f}% of frames")
+    dur = d["n_frames"] / fps
+    if dur < 15 or fps < 20:
+        print(f"  WARNING: {dur:.1f} s at {fps:.1f} fps is too short/slow for a reliable pulse "
+              "(need >= 20 s and >= 25 fps). Results below are NOT trustworthy.")
     if d["overlay"] is not None:
         cv2.imwrite(str(out / "roi_overlay.png"), d["overlay"])
 

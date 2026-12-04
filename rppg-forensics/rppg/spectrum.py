@@ -37,6 +37,6 @@ def spectral_entropy(x, fps):
 
 def windowed_hr(x, fps, win_sec=10, step_sec=2):
     w, s = int(win_sec * fps), int(step_sec * fps)
-    if len(x) < w:
-        return np.array([heart_rate_bpm(x, fps)])
+    if len(x) < w + s:          # too short for more than one window -> stability unknown
+        return np.array([np.nan])
     return np.array([heart_rate_bpm(x[i:i + w], fps) for i in range(0, len(x) - w + 1, s)])

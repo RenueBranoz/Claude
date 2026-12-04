@@ -33,7 +33,8 @@ def liveness_features(traces, fps, method="POS", filt="detrend+bandpass"):
         "roi_corr_mean": float(pair_corr.mean()),
         "roi_corr_min": float(pair_corr.min()),
         "spectral_entropy": spectral_entropy(sig["forehead"], fps),
-        "hr_std_over_time": float(whr.std()),
+        "hr_std_over_time": float(np.nanstd(whr)) if np.isfinite(whr).sum() > 1 else float("nan"),
+        "duration_s": len(sig["forehead"]) / fps,
     }
 
 
@@ -43,5 +44,7 @@ def heuristic_score(feat):
     s_snr = np.clip((feat["snr_mean_db"] + 6) / 12, 0, 1)          # -6 dB -> 0, +6 dB -> 1
     s_corr = np.clip(feat["roi_corr_mean"], 0, 1)
     s_agree = np.clip(1 - feat["hr_spread_bpm"] / 20, 0, 1)
+    if np.isnan(feat["hr_std_over_time"]):      # video too short to judge stability
+        return float((0.3 * s_snr + 0.3 * s_corr + 0.2 * s_agree) / 0.8)
     s_stab = np.clip(1 - feat["hr_std_over_time"] / 15, 0, 1)
     return float(0.3 * s_snr + 0.3 * s_corr + 0.2 * s_agree + 0.2 * s_stab)
