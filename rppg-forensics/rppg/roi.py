@@ -19,6 +19,10 @@ ROI_COLORS = {"forehead": (0, 255, 0), "left_cheek": (255, 128, 0), "right_cheek
 
 class FaceTracker:
     def __init__(self, smoothing=0.8, detect_every=1):
+        if not hasattr(cv2, "CascadeClassifier"):
+            raise ImportError("OpenCV 5 moved the Haar face detector to the contrib build. Run:\n"
+                              "  pip uninstall -y opencv-python opencv-python-headless\n"
+                              "  pip install opencv-contrib-python")
         path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
         self.detector = cv2.CascadeClassifier(path)
         self.smoothing = smoothing
