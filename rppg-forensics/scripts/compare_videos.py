@@ -1,6 +1,6 @@
 """Side-by-side comparison of liveness features for several analysed videos.
 
-Usage: python scripts/compare_videos.py results/tamanna:real results/fake:fake results/fake1:fake
+Usage: python scripts/compare_videos.py results/realwoman:real results/fake:fake results/fake1:fake
 (run analyze_video.py on each video first, with the SAME code version)
 Writes results/comparison.csv and results/comparison.png and prints a table.
 """
